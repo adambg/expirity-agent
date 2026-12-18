@@ -13,14 +13,15 @@ import (
 const maxTargets = 5000
 
 // defaultServerPorts are the ports Expirity may ask for when none are listed
-// locally: the usual TLS ports.
-var defaultServerPorts = []int{443, 465, 636, 993, 995, 8443}
+// locally: the usual TLS and STARTTLS ports.
+var defaultServerPorts = []int{443, 465, 636, 993, 995, 8443, 21, 25, 110, 143, 389, 587}
 
 // localTarget is a target from the configuration file.
 type localTarget struct {
-	Host string `yaml:"host"`
-	Port int    `yaml:"port"` // default 443
-	SNI  string `yaml:"sni"`
+	Host     string `yaml:"host"`
+	Port     int    `yaml:"port"` // default 443, or the protocol's with starttls
+	SNI      string `yaml:"sni"`
+	StartTLS string `yaml:"starttls"` // smtp, imap, pop3, ldap, ftp
 }
 
 // remoteTargets limits what Expirity may add. Without "allow" it may add nothing.
@@ -99,8 +100,16 @@ func checkLocalTargets(list []localTarget) error {
 	for i := range list {
 		t := &list[i]
 		t.Host, t.SNI = normalHost(t.Host), normalHost(t.SNI)
+		t.StartTLS = strings.ToLower(t.StartTLS)
+		usual, known := startTLSPorts[t.StartTLS]
+		if t.StartTLS != "" && !known {
+			return errors.New("targets: entry " + strconv.Itoa(i+1) + " has an unknown starttls protocol")
+		}
 		if t.Port == 0 {
 			t.Port = 443
+			if known {
+				t.Port = usual
+			}
 		}
 		if !validHost(t.Host) || t.Port < 1 || t.Port > 65535 || (t.SNI != "" && !validHost(t.SNI)) {
 			return errors.New("targets: entry " + strconv.Itoa(i+1) + " needs a valid host, port and sni")
@@ -114,34 +123,34 @@ func checkLocalTargets(list []localTarget) error {
 func (a *agent) networkTargets() []source {
 	var out []source
 	seen := map[string]bool{}
-	add := func(host string, port int, sni string) {
+	add := func(host string, port int, sni, protocol string) {
 		key := host + " " + strconv.Itoa(port) + " " + sni
 		if !seen[key] && len(out) < maxTargets {
 			seen[key] = true
-			out = append(out, source{Kind: "network", Host: host, Port: port, SNI: sni})
+			out = append(out, source{Kind: "network", Host: host, Port: port, SNI: sni, StartTLS: protocol})
 		}
 	}
 	for _, t := range a.cfg.Targets {
-		add(t.Host, t.Port, t.SNI)
+		add(t.Host, t.Port, t.SNI, t.StartTLS)
 	}
 
-	denied, startTLS := 0, 0
+	denied, unknown := 0, 0
 	for _, t := range a.serverTargets {
 		host, sni := normalHost(t.Host), normalHost(t.SNI)
 		switch {
-		case t.StartTLS != "":
-			startTLS++
+		case t.StartTLS != "" && startTLSPorts[t.StartTLS] == 0:
+			unknown++
 		case !validHost(host) || (sni != "" && !validHost(sni)) || !a.cfg.ServerTargets.allows(host, t.Port):
 			denied++
 		default:
-			add(host, t.Port, sni)
+			add(host, t.Port, sni, t.StartTLS)
 		}
 	}
 	if denied > 0 {
 		a.log.Warn("targets from Expirity are outside serverTargets in the local configuration and were skipped", "targets", denied)
 	}
-	if startTLS > 0 {
-		a.log.Warn("STARTTLS targets are not supported by this version and were skipped", "targets", startTLS)
+	if unknown > 0 {
+		a.log.Warn("targets with a protocol this version does not know were skipped; upgrade the agent", "targets", unknown)
 	}
 	return out
 }

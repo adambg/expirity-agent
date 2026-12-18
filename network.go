@@ -64,25 +64,49 @@ func (a *agent) probe(ctx context.Context, s source) item {
 	if name == "" {
 		name = s.Host
 	}
-	dialer := tls.Dialer{Config: &tls.Config{
+	conn, err := dialTLS(ctx, s, &tls.Config{
 		ServerName: name, // not sent when it is an IP address
 		// Verification happens in verdict, so that an untrusted certificate is
 		// read and reported instead of ending the handshake.
 		InsecureSkipVerify: true,
 		// Old internal servers are exactly the ones worth watching.
 		MinVersion: tls.VersionTLS10,
-	}}
-	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(s.Host, strconv.Itoa(s.Port)))
+	})
 	if err != nil {
 		a.log.Debug("target failed", "host", s.Host, "port", s.Port, "error", err)
 		return item{Source: s, Failed: true, FailureReason: failureReason(err)}
 	}
 	defer conn.Close()
-	chain := conn.(*tls.Conn).ConnectionState().PeerCertificates
+	chain := conn.ConnectionState().PeerCertificates
 	if len(chain) == 0 {
 		return item{Source: s, Failed: true, FailureReason: "no certificate presented"}
 	}
 	return item{Source: s, Certificate: describe(chain, name, a.cfg.roots, time.Now())}
+}
+
+// dialTLS connects, asks for TLS first where the protocol needs it, and
+// completes the handshake.
+func dialTLS(ctx context.Context, s source, cfg *tls.Config) (*tls.Conn, error) {
+	var dialer net.Dialer
+	plain, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(s.Host, strconv.Itoa(s.Port)))
+	if err != nil {
+		return nil, err
+	}
+	conn := tls.Client(plain, cfg)
+	if deadline, ok := ctx.Deadline(); ok {
+		_ = plain.SetDeadline(deadline)
+	}
+	if s.StartTLS != "" {
+		err = startTLS(plain, s.StartTLS)
+	}
+	if err == nil {
+		err = conn.HandshakeContext(ctx)
+	}
+	if err != nil {
+		plain.Close()
+		return nil, err
+	}
+	return conn, nil
 }
 
 // failureReason is short and stable: no addresses or port numbers of this host.

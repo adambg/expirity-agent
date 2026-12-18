@@ -179,12 +179,13 @@ serverTargets:
 		{Host: "deep.web.corp.test", Port: 8443},
 		{Host: "vpn.other.test", Port: 636},
 		{Host: "10.9.8.7", Port: 443},
-		{Host: "local.test", Port: 443},                               // not allowed, but already local
-		{Host: "corp.test", Port: 443},                                // the wildcard does not cover the apex
-		{Host: "evilcorp.test", Port: 443},                            // no suffix match without the dot
-		{Host: "web.corp.test", Port: 22},                             // port
-		{Host: "192.168.1.1", Port: 443},                              // range
-		{Host: "mail.corp.test", Port: 443, StartTLS: "smtp"},         // not supported yet
+		{Host: "local.test", Port: 443},    // not allowed, but already local
+		{Host: "corp.test", Port: 443},     // the wildcard does not cover the apex
+		{Host: "evilcorp.test", Port: 443}, // no suffix match without the dot
+		{Host: "web.corp.test", Port: 22},  // port
+		{Host: "192.168.1.1", Port: 443},   // range
+		{Host: "mail.corp.test", Port: 25, StartTLS: "smtp"},
+		{Host: "news.corp.test", Port: 443, StartTLS: "nntp"},         // unknown protocol
 		{Host: "web.corp.test/x", Port: 443},                          // not a host
 		{Host: "web.corp.test", Port: 443, SNI: "bad name.corp.test"}, // not an sni
 	}
@@ -192,7 +193,7 @@ serverTargets:
 	for _, s := range a.networkTargets() {
 		got = append(got, s.Host+":"+strconv.Itoa(s.Port))
 	}
-	want := []string{"local.test:443", "web.corp.test:443", "deep.web.corp.test:8443", "vpn.other.test:636", "10.9.8.7:443"}
+	want := []string{"local.test:443", "web.corp.test:443", "deep.web.corp.test:8443", "vpn.other.test:636", "10.9.8.7:443", "mail.corp.test:25"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %v", got)
 	}
@@ -227,7 +228,7 @@ func TestBadTargetConfig(t *testing.T) {
 		"targets:\n  - port: 443\n",
 		"targets:\n  - {host: a.test, port: 70000}\n",
 		"targets:\n  - {host: \"a test\"}\n",
-		"targets:\n  - {host: a.test, starttls: smtp}\n",
+		"targets:\n  - {host: a.test, starttls: gopher}\n",
 		"serverTargets:\n  allow: [\"*\"]\n",
 		"serverTargets:\n  ports: [0]\n",
 		"caBundle: missing.pem\n",

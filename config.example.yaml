@@ -18,6 +18,8 @@ server:
 #   - host: 10.0.0.5
 #     port: 636
 #     sni: dc1.corp.example
+#   - host: mail.corp.example
+#     starttls: smtp   # smtp, imap, pop3, ldap, ftp; sets the usual port
 
 # Your private CA, so certificates it issued count as trusted.
 # caBundle: corp-ca.pem
@@ -25,7 +27,7 @@ server:
 # What targets added in Expirity may reach. Without "allow", none are checked.
 # serverTargets:
 #   allow: ["*.corp.example", 10.0.0.0/8]   # names, *.domain or CIDR ranges
-#   ports: [443, 465, 636, 993, 995, 8443]  # the default
+#   ports: [443, 636]   # default: the usual TLS and STARTTLS ports
 
 log:
   level: info       # debug, info, warn, error

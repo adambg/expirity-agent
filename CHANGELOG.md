@@ -9,6 +9,7 @@ The agent version is separate from the protocol version (`v1`, in the URL), and 
 ### Added
 
 - Certificates of TLS endpoints: `targets` (with SNI), a private CA bundle (`caBundle`), and a trust verdict for each certificate.
+- STARTTLS for SMTP, IMAP, POP3, LDAP and FTP (`starttls`).
 - Targets added in Expirity, limited by `serverTargets` in the local configuration.
 
 ## [0.1.0] - 2026-12-18

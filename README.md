@@ -32,6 +32,7 @@ Your network                               Expirity
 ### Works today
 
 - TLS endpoints given as `host:port`, with SNI
+- STARTTLS: SMTP, IMAP, POP3, LDAP and FTP
 - A custom CA bundle, so certificates from your private CA count as trusted
 - Network targets added in Expirity, within limits you set locally
 
@@ -39,7 +40,6 @@ To try it from source (Go 1.22 or later): copy `config.example.yaml` to `expirit
 
 ### Planned
 
-- STARTTLS: SMTP, IMAP, POP3, LDAP and FTP
 - Certificate files on disk and the Windows certificate store
 - Optional scanning of address and port ranges, off by default
 - Windows service, systemd unit and Docker image
