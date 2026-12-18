@@ -33,9 +33,19 @@ const (
 	reasonNotYetValid      = "not_yet_valid"
 )
 
-// checkNetwork reads the certificate of every network target, a few at a time.
+// checkNetwork reads the certificate of every network target.
 func (a *agent) checkNetwork(ctx context.Context) []item {
-	sources := a.networkTargets()
+	return a.probeAll(ctx, a.networkTargets(), func(s source) string {
+		if s.SNI != "" {
+			return s.SNI
+		}
+		return s.Host
+	})
+}
+
+// probeAll reads the sources, a few at a time. name gives the host name each
+// certificate has to match, empty for none.
+func (a *agent) probeAll(ctx context.Context, sources []source, name func(source) string) []item {
 	items := make([]item, len(sources))
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, probeWorkers)
@@ -44,7 +54,7 @@ func (a *agent) checkNetwork(ctx context.Context) []item {
 		slots <- struct{}{}
 		go func() {
 			defer func() { <-slots; wg.Done() }()
-			items[i] = a.probe(ctx, s)
+			items[i] = a.probe(ctx, s, name(s), probeTimeout)
 		}()
 	}
 	wg.Wait()
@@ -56,16 +66,16 @@ func (a *agent) checkNetwork(ctx context.Context) []item {
 }
 
 // probe makes one TLS handshake and describes the certificate presented.
-func (a *agent) probe(ctx context.Context, s source) item {
-	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
+func (a *agent) probe(ctx context.Context, s source, name string, timeout time.Duration) item {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	name := s.SNI
-	if name == "" {
-		name = s.Host
+	sni := s.SNI
+	if sni == "" {
+		sni = s.Host
 	}
 	conn, err := dialTLS(ctx, s, &tls.Config{
-		ServerName: name, // not sent when it is an IP address
+		ServerName: sni, // not sent when it is an IP address
 		// Verification happens in verdict, so that an untrusted certificate is
 		// read and reported instead of ending the handshake.
 		InsecureSkipVerify: true,

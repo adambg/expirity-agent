@@ -15,6 +15,7 @@ The agent version is separate from the protocol version (`v1`, in the URL), and 
 - Windows certificate stores (`stores`).
 - Windows service (`service install` and `service uninstall`), a systemd unit and a Dockerfile.
 - Logging to a file with rotation (`log.file`).
+- Optional, rate-limited scanning of address ranges (`scan`), off by default.
 
 ## [0.1.0] - 2026-12-18
 

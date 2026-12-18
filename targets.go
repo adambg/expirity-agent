@@ -118,13 +118,18 @@ func checkLocalTargets(list []localTarget) error {
 	return nil
 }
 
+// targetKey identifies an endpoint, to report it once.
+func targetKey(host string, port int, sni string) string {
+	return host + " " + strconv.Itoa(port) + " " + sni
+}
+
 // networkTargets merges local targets with the server's, dropping duplicates and
 // anything from the server that is not allowed locally.
 func (a *agent) networkTargets() []source {
 	var out []source
 	seen := map[string]bool{}
 	add := func(host string, port int, sni, protocol string) {
-		key := host + " " + strconv.Itoa(port) + " " + sni
+		key := targetKey(host, port, sni)
 		if !seen[key] && len(out) < maxTargets {
 			seen[key] = true
 			out = append(out, source{Kind: "network", Host: host, Port: port, SNI: sni, StartTLS: protocol})

@@ -32,6 +32,14 @@ server:
 # stores:
 #   - 'LocalMachine\My'
 
+# Optional: look for certificates in your own networks. Off unless ranges are
+# set. Only scan networks you are allowed to scan.
+# scan:
+#   ranges: [10.0.0.0/24, 10.0.1.5]   # addresses or CIDR, up to a /16
+#   ports: [443, 636]   # default: 443, 465, 636, 993, 995, 8443
+#   rate: 20            # new connections per second, up to 200
+#   interval: 24h       # how often to look again, at least 1h
+
 # Your private CA, so certificates it issued count as trusted.
 # caBundle: corp-ca.pem
 

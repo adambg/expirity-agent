@@ -27,11 +27,13 @@ type agent struct {
 	// From the last response.
 	serverInterval time.Duration
 	serverTargets  []target
+
+	found discovered // by scanning
 }
 
 func newAgent(cfg *config, c *client, log *slog.Logger) *agent {
 	a := &agent{cfg: cfg, client: c, log: log}
-	a.collect = append(a.collect, a.checkNetwork, a.checkFiles, a.checkStores)
+	a.collect = append(a.collect, a.checkNetwork, a.checkScan, a.checkFiles, a.checkStores)
 	return a
 }
 
@@ -48,6 +50,10 @@ func (a *agent) interval() time.Duration {
 
 // run reports until the context ends. A failed report does not stop it.
 func (a *agent) run(ctx context.Context) error {
+	if a.cfg.Scan.enabled() {
+		// Beside the reporting, so that a long scan never delays a report.
+		go a.scanEvery(ctx)
+	}
 	for {
 		if err := a.cycle(ctx); err != nil && ctx.Err() == nil {
 			a.log.Error("report failed, will try again at the next interval", "error", err)

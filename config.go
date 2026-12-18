@@ -41,6 +41,9 @@ type config struct {
 	Files  []string `yaml:"files"`
 	Stores []string `yaml:"stores"`
 
+	// Scan looks for certificates in address ranges. Off unless ranges are set.
+	Scan scanConfig `yaml:"scan"`
+
 	roots *x509.CertPool // nil = the system's
 }
 
@@ -111,6 +114,9 @@ func loadConfig(path string) (*config, error) {
 		return nil, err
 	}
 	if err := c.ServerTargets.compile(); err != nil {
+		return nil, err
+	}
+	if err := c.Scan.compile(); err != nil {
 		return nil, err
 	}
 	if err := checkFilePatterns(c.Files, filepath.Dir(path)); err != nil {

@@ -37,13 +37,13 @@ Your network                               Expirity
 - Network targets added in Expirity, within limits you set locally
 - Certificate files on disk (PEM or DER)
 - Windows certificate stores
+- Optional scanning of address and port ranges, off by default
 - Running as a Windows service, a systemd service or a container
 
 To try it from source (Go 1.22 or later): copy `config.example.yaml` to `expirity-agent.yaml`, add your targets and token, then run `go run . once`.
 
 ### Planned
 
-- Optional scanning of address and port ranges, off by default
 - Published binaries and container images
 
 ## Install
@@ -82,6 +82,15 @@ docker run -d --restart unless-stopped -e EXPIRITY_AGENT_TOKEN \
 ```
 
 The `config` folder holds `expirity-agent.yaml`. Set `hostname` in it, or the agent is named after the container ID. Mount certificate files you want checked, and leave `server.tokenFile` out.
+
+## Scanning
+
+Scanning is off until you list `scan.ranges` in the local configuration; Expirity cannot start or widen it. Only scan networks you are allowed to scan: security tools may report it.
+
+- It connects at most `rate` times a second (default 20) and repeats every `interval` (default 24 hours). Ports 21, 25, 110, 143 and 389 are asked for TLS with their STARTTLS command.
+- `run` scans beside the reporting, so new finds appear in the next report. `once` scans first, then reports.
+- A found address has no host name to check, only the chain of trust. No SNI is sent, so a server with several sites shows its default certificate. List those sites under `targets`.
+- Found endpoints are remembered until the agent restarts. List the ones that matter under `targets`, so they are watched even if they are down when it starts.
 
 ## Files and certificate stores
 

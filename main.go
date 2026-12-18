@@ -90,6 +90,7 @@ func cli(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	log.Info("expirity-agent started", "version", version, "server", cfg.Server.URL)
 
 	if command == "once" {
+		agent.scan(ctx)
 		if err := agent.cycle(ctx); err != nil {
 			log.Error("report failed", "error", err)
 			return 1
