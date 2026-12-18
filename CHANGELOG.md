@@ -6,6 +6,10 @@ The agent version is separate from the protocol version (`v1`, in the URL), and 
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-18
+
+Early preview: the agent connects and sends heartbeats. It does not check any certificates yet.
+
 ### Added
 
 - Apache License 2.0, README and the v1 protocol document.

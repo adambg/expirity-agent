@@ -2,7 +2,7 @@
 
 **Open-source agent that monitors the certificates inside your network and reports them to [Expirity](https://expirity.io).**
 
-![Status](https://img.shields.io/badge/status-in%20development-orange) ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
+![Status](https://img.shields.io/badge/status-in%20development-orange) ![License](https://img.shields.io/badge/license-Apache%202.0-blue) [![Version](https://img.shields.io/github/v/tag/adambg/expirity-agent?label=version&sort=semver)](https://github.com/adambg/expirity-agent/releases)
 
 > **Status: in development.** There is nothing to install yet. Everything below describes what is planned, not what has shipped. Reporting into Expirity will need an Expirity plan that includes internal certificate monitoring, which is not on sale yet.
 
@@ -62,7 +62,11 @@ It is a monitoring agent, not a certificate lifecycle management platform. It do
 
 ## Versions
 
-The agent uses semantic versioning. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+The agent uses [semantic versioning](https://semver.org). Every version is published under [Releases](https://github.com/adambg/expirity-agent/releases) with its notes, and listed in [CHANGELOG.md](CHANGELOG.md).
+
+- **Which version do you run?** `expirity-agent version`
+- **Hear about new ones:** on GitHub, choose Watch, then Custom, then Releases.
+- **When to upgrade:** release notes say when an upgrade is required or fixes a security problem. Otherwise it is optional.
 
 ## License
 
