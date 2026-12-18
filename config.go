@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
@@ -30,6 +31,12 @@ type config struct {
 	// Hostname reported for this agent. Defaults to the machine's name.
 	Hostname string    `yaml:"hostname"`
 	Log      logConfig `yaml:"log"`
+	// CABundle is a PEM file of private CAs trusted in addition to the system's.
+	CABundle      string        `yaml:"caBundle"`
+	Targets       []localTarget `yaml:"targets"`
+	ServerTargets remoteTargets `yaml:"serverTargets"`
+
+	roots *x509.CertPool // nil = the system's
 }
 
 type serverConfig struct {
@@ -94,7 +101,37 @@ func loadConfig(path string) (*config, error) {
 	if c.Log.Format != "text" && c.Log.Format != "json" {
 		return nil, errors.New("log.format must be text or json")
 	}
+	if err := checkLocalTargets(c.Targets); err != nil {
+		return nil, err
+	}
+	if err := c.ServerTargets.compile(); err != nil {
+		return nil, err
+	}
+	if c.CABundle != "" {
+		if !filepath.IsAbs(c.CABundle) {
+			c.CABundle = filepath.Join(filepath.Dir(path), c.CABundle)
+		}
+		if c.roots, err = loadRoots(c.CABundle); err != nil {
+			return nil, fmt.Errorf("caBundle: %w", err)
+		}
+	}
 	return c, nil
+}
+
+// loadRoots is the system's trust store plus the certificates in a PEM file.
+func loadRoots(path string) (*x509.CertPool, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	pool, err := x509.SystemCertPool()
+	if err != nil {
+		pool = x509.NewCertPool() // a container without a system store
+	}
+	if !pool.AppendCertsFromPEM(data) {
+		return nil, errors.New("no PEM certificate in the file")
+	}
+	return pool, nil
 }
 
 // checkServerURL requires HTTPS, so the token never crosses a network in the

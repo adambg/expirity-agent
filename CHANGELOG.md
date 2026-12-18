@@ -6,6 +6,11 @@ The agent version is separate from the protocol version (`v1`, in the URL), and 
 
 ## [Unreleased]
 
+### Added
+
+- Certificates of TLS endpoints: `targets` (with SNI), a private CA bundle (`caBundle`), and a trust verdict for each certificate.
+- Targets added in Expirity, limited by `serverTargets` in the local configuration.
+
 ## [0.1.0] - 2026-12-18
 
 Early preview: the agent connects and sends heartbeats. It does not check any certificates yet.

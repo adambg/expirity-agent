@@ -200,7 +200,7 @@ func TestTooLargeIsSplit(t *testing.T) {
 	if err := a.cycle(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.reports) != 3 || f.reports[2].Certificates[0].Source.Location != "b" {
+	if len(f.reports) != 4 || f.reports[3].Certificates[0].Source.Location != "b" {
 		t.Fatalf("reports %+v", f.reports)
 	}
 }
@@ -213,7 +213,7 @@ func TestConfigIsStrict(t *testing.T) {
 		"interval: 5s\n",
 		"log:\n  level: loud\n",
 		"log:\n  format: xml\n",
-		"targets: []\n",
+		"target: []\n",
 	}
 	for _, y := range bad {
 		if _, err := loadConfig(writeConfig(t, y)); err == nil {

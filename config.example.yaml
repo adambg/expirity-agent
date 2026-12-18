@@ -11,6 +11,22 @@ server:
 # interval: 1h      # 1m to 24h; unset = the value from Expirity (1h)
 # hostname: host1   # default: this machine's name
 
+# Certificates on the network. port defaults to 443; set sni when the address is
+# not the name on the certificate.
+# targets:
+#   - host: intranet.corp.example
+#   - host: 10.0.0.5
+#     port: 636
+#     sni: dc1.corp.example
+
+# Your private CA, so certificates it issued count as trusted.
+# caBundle: corp-ca.pem
+
+# What targets added in Expirity may reach. Without "allow", none are checked.
+# serverTargets:
+#   allow: ["*.corp.example", 10.0.0.0/8]   # names, *.domain or CIDR ranges
+#   ports: [443, 465, 636, 993, 995, 8443]  # the default
+
 log:
   level: info       # debug, info, warn, error
   format: text      # text, json

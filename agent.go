@@ -24,11 +24,15 @@ type agent struct {
 	// collect reads the configured sources. With none, a report is a heartbeat.
 	collect []func(context.Context) []item
 
-	serverInterval time.Duration // from the last response
+	// From the last response.
+	serverInterval time.Duration
+	serverTargets  []target
 }
 
 func newAgent(cfg *config, c *client, log *slog.Logger) *agent {
-	return &agent{cfg: cfg, client: c, log: log}
+	a := &agent{cfg: cfg, client: c, log: log}
+	a.collect = append(a.collect, a.checkNetwork)
+	return a
 }
 
 // interval is the local setting, else the server's, else one hour.
@@ -57,22 +61,33 @@ func (a *agent) run(ctx context.Context) error {
 	}
 }
 
-// cycle collects every source and reports it, in as many requests as needed.
+// cycle reports in two parts: a heartbeat, which brings the server's current
+// configuration, then whatever the sources hold.
 func (a *agent) cycle(ctx context.Context) error {
+	before := a.interval()
+	if err := a.deliver(ctx, nil); err != nil {
+		return err
+	}
+
 	var items []item
 	for _, collect := range a.collect {
 		items = append(items, collect(ctx)...)
 	}
-	before := a.interval()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if len(items) == 0 {
+		// The server judges "offline" by the interval the agent last reported. If
+		// its answer changed it, say so now, or a longer wait looks like an outage.
+		if a.interval() != before {
+			return a.deliver(ctx, nil)
+		}
+		return nil
+	}
 	for _, batch := range batches(items) {
 		if err := a.deliver(ctx, batch); err != nil {
 			return err
 		}
-	}
-	// The server judges "offline" by the interval the agent last reported. If the
-	// answer changed it, say so now, or a longer wait looks like an outage.
-	if a.interval() != before {
-		return a.deliver(ctx, nil)
 	}
 	return nil
 }
@@ -108,18 +123,12 @@ func (a *agent) deliver(ctx context.Context, batch []item) error {
 		a.log.Warn("server warning", "code", w)
 	}
 	a.log.Info("reported", "sent", len(batch), "accepted", res.Accepted, "monitored", res.Monitored, "allowance", res.Allowance)
-	if n := len(res.Config.Targets); n > 0 {
-		a.log.Warn("the server lists network targets; this version does not check them yet", "targets", n)
-	}
+	a.serverTargets = res.Config.Targets
 	return nil
 }
 
-// batches splits items by count and encoded size. No items is one empty batch,
-// the heartbeat.
+// batches splits items by count and encoded size.
 func batches(items []item) [][]item {
-	if len(items) == 0 {
-		return [][]item{nil}
-	}
 	var out [][]item
 	start, size := 0, 0
 	for i := range items {

@@ -14,7 +14,7 @@ import (
 )
 
 // version is overridden by release builds: -ldflags "-X main.version=X.Y.Z".
-var version = "0.1.0"
+var version = "0.2.0-dev"
 
 const usage = `Usage: expirity-agent <command> [-config file]
 

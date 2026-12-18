@@ -4,7 +4,7 @@
 
 ![Status](https://img.shields.io/badge/status-in%20development-orange) ![License](https://img.shields.io/badge/license-Apache%202.0-blue) [![Version](https://img.shields.io/github/v/tag/adambg/expirity-agent?label=version&sort=semver)](https://github.com/adambg/expirity-agent/releases)
 
-> **Status: in development.** There is nothing to install yet. Everything below describes what is planned, not what has shipped. Reporting into Expirity will need an Expirity plan that includes internal certificate monitoring, which is not on sale yet.
+> **Status: in development.** Early development: the agent checks TLS endpoints, but there are no packaged builds yet. The list below says what works and what is planned. Reporting into Expirity will need an Expirity plan that includes internal certificate monitoring, which is not on sale yet.
 
 ## The problem
 
@@ -29,12 +29,18 @@ Your network                               Expirity
 +----------------------+                  +--------------------+
 ```
 
-### Planned
+### Works today
 
 - TLS endpoints given as `host:port`, with SNI
+- A custom CA bundle, so certificates from your private CA count as trusted
+- Network targets added in Expirity, within limits you set locally
+
+To try it from source (Go 1.22 or later): copy `config.example.yaml` to `expirity-agent.yaml`, add your targets and token, then run `go run . once`.
+
+### Planned
+
 - STARTTLS: SMTP, IMAP, POP3, LDAP and FTP
 - Certificate files on disk and the Windows certificate store
-- A custom CA bundle, so certificates from your private CA count as trusted
 - Optional scanning of address and port ranges, off by default
 - Windows service, systemd unit and Docker image
 
