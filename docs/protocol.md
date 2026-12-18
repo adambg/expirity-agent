@@ -50,6 +50,7 @@ Unknown fields are rejected.
 | `source.kind` | `network`, `file`, `store` or `kubernetes` |
 | `source.host`, `source.port` | required for `network`; port 1 to 65535 |
 | `source.sni` | optional, `network` only |
+| `source.starttls` | optional, `network` only: `smtp`, `imap`, `pop3`, `ldap` or `ftp`; absent means TLS from the first byte |
 | `source.location` | required for other kinds, up to 512 bytes |
 | `certificate.issuer`, `issuerOrg`, `keyAlgo` | up to 512, 256 and 32 bytes |
 | `certificate.sans` | up to 100 entries of 253 bytes |
@@ -87,7 +88,7 @@ A rejected item does not fail the rest of the report. `index` is its position in
 
 Warnings: `inbox_full`, `over_allowance`.
 
-`config` is the server's configuration for this agent. The agent applies `intervalSeconds` and may add `targets`, limited to its local allowlist.
+`config` is the server's configuration for this agent. An interval set in the agent's own configuration wins; otherwise the agent uses `intervalSeconds`. It reports the interval it uses, because the server considers an agent offline after three missed intervals. `targets` are network targets (`host`, `port`, optional `sni` and `starttls`) that the agent may add, limited to its local allowlist.
 
 ## Errors
 

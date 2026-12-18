@@ -9,3 +9,4 @@ The agent version is separate from the protocol version (`v1`, in the URL), and 
 ### Added
 
 - Apache License 2.0, README and the v1 protocol document.
+- Core agent: configuration file, the `run`, `once`, `check-config` and `version` commands, and heartbeat reports over HTTPS with retries and proxy support.

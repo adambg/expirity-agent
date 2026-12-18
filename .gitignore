@@ -1,0 +1,5 @@
+# local configuration, token and build output
+/expirity-agent.yaml
+/token
+/dist/
+*.exe

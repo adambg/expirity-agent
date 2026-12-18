@@ -1,0 +1,16 @@
+# Copy to expirity-agent.yaml. Every setting is optional except the token.
+
+server:
+  # url: https://console.expirity.io
+  # The token comes from the EXPIRITY_AGENT_TOKEN environment variable, or from
+  # this file. A relative path is relative to this configuration file. Keep the
+  # file readable by the agent's account only.
+  tokenFile: token
+  # proxy: http://proxy.example:3128   # default: HTTPS_PROXY and NO_PROXY
+
+# interval: 1h      # 1m to 24h; unset = the value from Expirity (1h)
+# hostname: host1   # default: this machine's name
+
+log:
+  level: info       # debug, info, warn, error
+  format: text      # text, json
