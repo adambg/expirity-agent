@@ -1,72 +1,69 @@
 # Expirity Agent
 
-**Open-source monitoring agent for internal SSL/TLS certificates, Active Directory Certificate Services (AD CS), and `.local`/internal domains - reporting into [Expirity](https://expirity.io).**
+**Open-source agent that monitors the certificates inside your network and reports them to [Expirity](https://expirity.io).**
 
-![Status](https://img.shields.io/badge/status-planning-orange) ![License](https://img.shields.io/badge/license-MIT-blue)
+![Status](https://img.shields.io/badge/status-in%20development-orange) ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 
-> **Status: Planning.** This project isn't built yet. This repository exists to document the design, gather feedback, and let interested teams follow progress. If you land here, everything below describes what's *planned*, not what's shipped.
-
----
+> **Status: in development.** There is nothing to install yet. Everything below describes what is planned, not what has shipped. Reporting into Expirity will need an Expirity plan that includes internal certificate monitoring, which is not on sale yet.
 
 ## The problem
 
-Cloud-based monitoring tools - [Expirity](https://expirity.io) included - check certificates and DNS records the way a browser would: from the public internet, against a public hostname. That works well for the vast majority of domains agencies and MSPs manage.
+Cloud monitoring checks a certificate the way a browser does: from the public internet, against a public hostname. It cannot reach:
 
-It doesn't work for certificates that only exist inside a private network:
+- internal web apps, intranets and admin panels
+- LDAPS on Active Directory domain controllers
+- certificates from an internal certificate authority, such as AD CS, on `.local` and other private names
+- services behind a VPN or in a segmented network
 
-- SSL/TLS certificates on internal web apps, intranets, and admin panels never exposed publicly
-- LDAPS certificates on Active Directory domain controllers (port 636)
-- Certificates issued by an internal Active Directory Certificate Authority (AD CS) for `.local` or other internal-only domain suffixes
-- Internal services behind a VPN or segmented network with no public DNS record at all
+An expired certificate in any of these places tends to be noticed only when something stops working.
 
-A cloud scanner simply cannot reach any of this - there's no route in, and often no public hostname to resolve. Yet an expired internal cert is exactly the kind of "silent" outage this category of tool exists to prevent: LDAPS failures can lock out authentication, and internal AD CS-issued certs quietly expiring is a well-known cause of unplanned enterprise downtime.
+## What the agent does
 
-## What this project will do
-
-Expirity Agent is a small, open-source binary you run inside your own network - on a server, a domain controller, or any machine with visibility into the certificates you want tracked. It periodically checks the certs and DNS state it's configured to watch, then reports the results outward to your Expirity account over HTTPS, authenticated with a scoped API key.
-
-Nothing has to reach *into* your network. The agent only makes outbound calls.
+It runs on a machine inside your network, reads the certificates you point it at, and sends what it finds to Expirity over HTTPS. Alerts, history and the dashboard are in Expirity; the agent only collects and reports.
 
 ```
-Internal network                          Expirity.io
-┌──────────────────────┐                  ┌────────────────────┐
-│  Expirity Agent      │  outbound HTTPS  │  Ingest API        │
-│  (your servers/DCs)  │ ───────────────► │  (scoped API key)  │
-└──────────────────────┘                  └────────────────────┘
-                                                    │
-                                                    ▼
-                                          Same dashboard, same
-                                          alerts (Slack, Discord,
-                                          WhatsApp, email) you
-                                          already use for your
-                                          public domain portfolio
+Your network                               Expirity
++----------------------+                  +--------------------+
+|  Expirity Agent      |  outbound HTTPS  |  Ingest API        |
+|  services and files  | ---------------> |  alerts, history   |
++----------------------+                  +--------------------+
 ```
 
-Planned checks:
-- Internal SSL/TLS certificate expiry, issuer, and key details
-- LDAPS certificate presence and expiry on domain controllers
-- Internal DNS record monitoring against your own resolver
+### Planned
+
+- TLS endpoints given as `host:port`, with SNI
+- STARTTLS: SMTP, IMAP, POP3, LDAP and FTP
+- Certificate files on disk and the Windows certificate store
+- A custom CA bundle, so certificates from your private CA count as trusted
+- Optional scanning of address and port ranges, off by default
+- Windows service, systemd unit and Docker image
+
+## What it sends, and what it never does
+
+- **Sends:** details of public certificates (fingerprint, validity dates, issuer, subject alternative names, key type and size), whether the agent trusts each one, where it was found (host and port, or file path), and the agent's version and host name.
+- **Never sends private keys.** It does not read or export them.
+- **Never listens.** It only makes outbound connections: to Expirity, and to the targets you configure.
+- **You decide what it can reach.** Files, certificate stores and scan ranges are set only in the local configuration file. Expirity can add network targets only within an allowlist that you set locally.
+
+The exact data format is in [docs/protocol.md](docs/protocol.md).
 
 ## Why open source
 
-Running any binary with network reach inside a production environment - especially one that talks to a third-party SaaS - requires being able to read exactly what it does. That's not a nice-to-have here, it's the baseline requirement for anyone to reasonably install it. The agent will be fully open source under the MIT license from day one; nothing about how it collects or transmits data will be closed.
+Software that runs inside your network and talks to an outside service should be readable. All of the agent's code is published here.
 
-## What this is *not*
+## What it is not
 
-To set expectations clearly: this is a **monitoring** agent, not a certificate lifecycle management (CLM) platform. It will not issue certificates, automate renewals, or enforce cryptographic policy. If you need full CLM - automated issuance/renewal via ACME/SCEP/EST, policy enforcement, multi-CA orchestration - tools like Keyfactor, Venafi, or your existing AD CS tooling solve a different (and larger) problem than this project is trying to solve.
+It is a monitoring agent, not a certificate lifecycle management platform. It does not issue or renew certificates or enforce policy.
 
-## Relationship to Expirity
+## Links
 
-[Expirity](https://expirity.io) is a domain expiry, DNS, and SSL certificate monitoring SaaS for agencies, MSPs, and developers managing domain portfolios. This agent is a planned extension for the internal-network blind spot described above - the dashboard, alerting (Slack/Discord/WhatsApp/email), and account are shared with your existing Expirity account.
+- [expirity.io](https://expirity.io)
+- [Documentation](https://expirity.io/docs/)
 
-- **Product:** [expirity.io](https://expirity.io)
-- **Documentation:** [expirity.io/docs](https://expirity.io/docs/)
-- **API reference:** [expirity.io/api](https://expirity.io/api)
+## Versions
 
-## Following progress
-
-This repository will be updated as design work continues. Watch the repo to be notified when there's something to look at.
+The agent uses semantic versioning. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-[MIT](LICENSE)
+[Apache License 2.0](LICENSE)
