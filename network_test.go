@@ -252,3 +252,9 @@ func agentWith(t *testing.T, yaml string) *agent {
 	}
 	return newAgent(cfg, newClient(cfg), slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
+
+// networkTargets is the merged list without the counts of skipped ones.
+func (a *agent) networkTargets() []source {
+	out, _, _ := a.mergeTargets()
+	return out
+}

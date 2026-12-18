@@ -35,7 +35,14 @@ const (
 
 // checkNetwork reads the certificate of every network target.
 func (a *agent) checkNetwork(ctx context.Context) []item {
-	return a.probeAll(ctx, a.networkTargets(), func(s source) string {
+	sources, denied, unknown := a.mergeTargets()
+	if denied > 0 {
+		a.log.Warn("targets from Expirity are outside serverTargets in the local configuration and were skipped", "targets", denied)
+	}
+	if unknown > 0 {
+		a.log.Warn("targets with a protocol this version does not know were skipped; upgrade the agent", "targets", unknown)
+	}
+	return a.probeAll(ctx, sources, func(s source) string {
 		if s.SNI != "" {
 			return s.SNI
 		}

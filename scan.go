@@ -199,7 +199,8 @@ func (a *agent) scanEvery(ctx context.Context) {
 // also a configured target is left to checkNetwork.
 func (a *agent) checkScan(ctx context.Context) []item {
 	listed := map[string]bool{}
-	for _, s := range a.networkTargets() {
+	targets, _, _ := a.mergeTargets()
+	for _, s := range targets {
 		listed[targetKey(s.Host, s.Port, s.SNI)] = true
 	}
 	var sources []source

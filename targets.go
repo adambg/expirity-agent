@@ -123,10 +123,9 @@ func targetKey(host string, port int, sni string) string {
 	return host + " " + strconv.Itoa(port) + " " + sni
 }
 
-// networkTargets merges local targets with the server's, dropping duplicates and
-// anything from the server that is not allowed locally.
-func (a *agent) networkTargets() []source {
-	var out []source
+// mergeTargets merges local targets with the server's, dropping duplicates and
+// anything from the server that is not allowed locally, which it counts.
+func (a *agent) mergeTargets() (out []source, denied, unknown int) {
 	seen := map[string]bool{}
 	add := func(host string, port int, sni, protocol string) {
 		key := targetKey(host, port, sni)
@@ -139,7 +138,6 @@ func (a *agent) networkTargets() []source {
 		add(t.Host, t.Port, t.SNI, t.StartTLS)
 	}
 
-	denied, unknown := 0, 0
 	for _, t := range a.serverTargets {
 		host, sni := normalHost(t.Host), normalHost(t.SNI)
 		switch {
@@ -151,11 +149,5 @@ func (a *agent) networkTargets() []source {
 			add(host, t.Port, sni, t.StartTLS)
 		}
 	}
-	if denied > 0 {
-		a.log.Warn("targets from Expirity are outside serverTargets in the local configuration and were skipped", "targets", denied)
-	}
-	if unknown > 0 {
-		a.log.Warn("targets with a protocol this version does not know were skipped; upgrade the agent", "targets", unknown)
-	}
-	return out
+	return out, denied, unknown
 }
