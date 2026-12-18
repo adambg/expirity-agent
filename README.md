@@ -4,7 +4,7 @@
 
 ![Status](https://img.shields.io/badge/status-in%20development-orange) ![License](https://img.shields.io/badge/license-Apache%202.0-blue) [![Version](https://img.shields.io/github/v/tag/adambg/expirity-agent?label=version&sort=semver)](https://github.com/adambg/expirity-agent/releases)
 
-> **Status: in development.** Early development: the agent checks TLS endpoints, certificate files and Windows stores, but there are no packaged builds yet. The list below says what works and what is planned. Reporting into Expirity will need an Expirity plan that includes internal certificate monitoring, which is not on sale yet.
+> **Status: in development.** Early development: the agent checks TLS endpoints, certificate files and Windows stores, and can run as a Windows service, a systemd service or a container, but you build it yourself: there are no published binaries or images yet. The list below says what works and what is planned. Reporting into Expirity will need an Expirity plan that includes internal certificate monitoring, which is not on sale yet.
 
 ## The problem
 
@@ -37,13 +37,51 @@ Your network                               Expirity
 - Network targets added in Expirity, within limits you set locally
 - Certificate files on disk (PEM or DER)
 - Windows certificate stores
+- Running as a Windows service, a systemd service or a container
 
 To try it from source (Go 1.22 or later): copy `config.example.yaml` to `expirity-agent.yaml`, add your targets and token, then run `go run . once`.
 
 ### Planned
 
 - Optional scanning of address and port ranges, off by default
-- Windows service, systemd unit and Docker image
+- Published binaries and container images
+
+## Install
+
+Build it with Go 1.22 or later: `go build -o expirity-agent .` (add `.exe` on Windows). Set up `expirity-agent.yaml` from `config.example.yaml` and check it with `expirity-agent check-config -config <file>`.
+
+### Windows service
+
+Put the program in `C:\Program Files\Expirity Agent`, and the configuration and token file in `C:\ProgramData\Expirity Agent`. The token must come from `server.tokenFile`. From an administrator prompt:
+
+```
+"C:\Program Files\Expirity Agent\expirity-agent.exe" service install -config "C:\ProgramData\Expirity Agent\expirity-agent.yaml"
+```
+
+It prints how to restrict the token file and start the service. The service runs as `NT SERVICE\expirity-agent` and logs to `logs\` beside the configuration. `service uninstall` removes it.
+
+### Linux service
+
+```
+sudo install -m 755 expirity-agent /usr/local/bin/
+sudo install -D -m 644 expirity-agent.yaml /etc/expirity-agent/expirity-agent.yaml
+sudo install -m 600 /dev/null /etc/expirity-agent/env   # then add: EXPIRITY_AGENT_TOKEN=...
+sudo install -m 644 expirity-agent.service /etc/systemd/system/
+sudo systemctl enable --now expirity-agent
+journalctl -u expirity-agent
+```
+
+Leave `server.tokenFile` out of the configuration here. The unit runs as a temporary user, so certificate files must be readable by everyone or by a group you add to the unit.
+
+### Container
+
+```
+docker build -t expirity-agent .
+docker run -d --restart unless-stopped -e EXPIRITY_AGENT_TOKEN \
+  -v "$PWD/config:/etc/expirity-agent:ro" expirity-agent
+```
+
+The `config` folder holds `expirity-agent.yaml`. Set `hostname` in it, or the agent is named after the container ID. Mount certificate files you want checked, and leave `server.tokenFile` out.
 
 ## Files and certificate stores
 

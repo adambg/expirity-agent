@@ -53,6 +53,7 @@ type serverConfig struct {
 type logConfig struct {
 	Level  string `yaml:"level"`  // debug, info, warn, error
 	Format string `yaml:"format"` // text, json
+	File   string `yaml:"file"`   // empty = standard error
 }
 
 // loadConfig reads and validates the file. Unknown keys are errors, so a typo
@@ -117,6 +118,9 @@ func loadConfig(path string) (*config, error) {
 	}
 	if err := checkStoreNames(c.Stores); err != nil {
 		return nil, err
+	}
+	if c.Log.File != "" && !filepath.IsAbs(c.Log.File) {
+		c.Log.File = filepath.Join(filepath.Dir(path), c.Log.File)
 	}
 	if c.CABundle != "" {
 		if !filepath.IsAbs(c.CABundle) {

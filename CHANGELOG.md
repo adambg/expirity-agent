@@ -13,6 +13,8 @@ The agent version is separate from the protocol version (`v1`, in the URL), and 
 - Targets added in Expirity, limited by `serverTargets` in the local configuration.
 - Certificate files, PEM or DER (`files`).
 - Windows certificate stores (`stores`).
+- Windows service (`service install` and `service uninstall`), a systemd unit and a Dockerfile.
+- Logging to a file with rotation (`log.file`).
 
 ## [0.1.0] - 2026-12-18
 

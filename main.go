@@ -22,10 +22,14 @@ Commands:
   run           report now and then at every interval
   once          report one time and exit
   check-config  validate the configuration and token, send nothing
+  service       install or uninstall the Windows service
   version       print the version
 `
 
 func main() {
+	if handled, code := runAsService(os.Args[1:]); handled {
+		os.Exit(code)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	os.Exit(cli(ctx, os.Args[1:], os.Stdout, os.Stderr))
@@ -42,6 +46,8 @@ func cli(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	case "version":
 		fmt.Fprintln(stdout, version)
 		return 0
+	case "service":
+		return serviceCommand(args[1:], stdout, stderr)
 	case "run", "once", "check-config":
 	default:
 		fmt.Fprint(stderr, usage)
@@ -69,7 +75,17 @@ func cli(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
-	log := newLogger(stderr, cfg.Log)
+	out := stderr
+	if cfg.Log.File != "" {
+		f, err := openLogFile(cfg.Log.File)
+		if err != nil {
+			fmt.Fprintln(stderr, "configuration: log.file:", err)
+			return 2
+		}
+		defer f.Close()
+		out = f
+	}
+	log := newLogger(out, cfg.Log)
 	agent := newAgent(cfg, newClient(cfg), log)
 	log.Info("expirity-agent started", "version", version, "server", cfg.Server.URL)
 

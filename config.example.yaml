@@ -43,3 +43,4 @@ server:
 log:
   level: info       # debug, info, warn, error
   format: text      # text, json
+  # file: agent.log   # default: standard error; rotated at 10 MB, one old copy kept

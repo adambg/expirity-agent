@@ -1,0 +1,33 @@
+# systemd unit. See README "Linux service".
+[Unit]
+Description=Expirity Agent
+Documentation=https://github.com/adambg/expirity-agent
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/expirity-agent run -config /etc/expirity-agent/expirity-agent.yaml
+# Holds EXPIRITY_AGENT_TOKEN=...; keep it owned by root, mode 0600.
+EnvironmentFile=/etc/expirity-agent/env
+Restart=on-failure
+RestartSec=60
+
+# A throwaway user that can read what everyone can read. To reach certificate
+# files limited to a group, add: SupplementaryGroups=ssl-cert
+DynamicUser=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target
