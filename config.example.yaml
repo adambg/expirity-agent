@@ -21,6 +21,17 @@ server:
 #   - host: mail.corp.example
 #     starttls: smtp   # smtp, imap, pop3, ldap, ftp; sets the usual port
 
+# Certificate files: PEM or DER, paths or patterns, relative to this file. One
+# certificate is reported per file, the server's where the file holds a chain.
+# files:
+#   - /etc/nginx/ssl/*.crt
+#   - 'C:\certs\intranet.cer'
+
+# Windows certificate stores, LocalMachine\<name> or CurrentUser\<name>
+# (CurrentUser is the account the agent runs as). "My" is the Personal store.
+# stores:
+#   - 'LocalMachine\My'
+
 # Your private CA, so certificates it issued count as trusted.
 # caBundle: corp-ca.pem
 

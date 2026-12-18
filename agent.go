@@ -31,7 +31,7 @@ type agent struct {
 
 func newAgent(cfg *config, c *client, log *slog.Logger) *agent {
 	a := &agent{cfg: cfg, client: c, log: log}
-	a.collect = append(a.collect, a.checkNetwork)
+	a.collect = append(a.collect, a.checkNetwork, a.checkFiles, a.checkStores)
 	return a
 }
 

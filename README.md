@@ -4,7 +4,7 @@
 
 ![Status](https://img.shields.io/badge/status-in%20development-orange) ![License](https://img.shields.io/badge/license-Apache%202.0-blue) [![Version](https://img.shields.io/github/v/tag/adambg/expirity-agent?label=version&sort=semver)](https://github.com/adambg/expirity-agent/releases)
 
-> **Status: in development.** Early development: the agent checks TLS endpoints, but there are no packaged builds yet. The list below says what works and what is planned. Reporting into Expirity will need an Expirity plan that includes internal certificate monitoring, which is not on sale yet.
+> **Status: in development.** Early development: the agent checks TLS endpoints, certificate files and Windows stores, but there are no packaged builds yet. The list below says what works and what is planned. Reporting into Expirity will need an Expirity plan that includes internal certificate monitoring, which is not on sale yet.
 
 ## The problem
 
@@ -35,19 +35,26 @@ Your network                               Expirity
 - STARTTLS: SMTP, IMAP, POP3, LDAP and FTP
 - A custom CA bundle, so certificates from your private CA count as trusted
 - Network targets added in Expirity, within limits you set locally
+- Certificate files on disk (PEM or DER)
+- Windows certificate stores
 
 To try it from source (Go 1.22 or later): copy `config.example.yaml` to `expirity-agent.yaml`, add your targets and token, then run `go run . once`.
 
 ### Planned
 
-- Certificate files on disk and the Windows certificate store
 - Optional scanning of address and port ranges, off by default
 - Windows service, systemd unit and Docker image
 
+## Files and certificate stores
+
+- A certificate is trusted if it chains to the system's trusted roots or your `caBundle`. There is no host name to check. If a file holds a server certificate without its intermediates, add them to `caBundle`, or it may be reported as untrusted.
+- In a Windows store, certificates are identified by subject name, so that a renewal continues the same entry. Of several with one name, the most recently issued is reported.
+- Password-protected containers (PFX, P12, JKS) are not read. Export the public certificate to a `.cer` or `.pem` file.
+
 ## What it sends, and what it never does
 
-- **Sends:** details of public certificates (fingerprint, validity dates, issuer, subject alternative names, key type and size), whether the agent trusts each one, where it was found (host and port, or file path), and the agent's version and host name.
-- **Never sends private keys.** It does not read or export them.
+- **Sends:** details of public certificates (fingerprint, validity dates, issuer, subject alternative names, key type and size), whether the agent trusts each one, where it was found (host and port, or file path or store), and the agent's version and host name.
+- **Never sends private keys.** From a file it decodes only the certificate blocks, even when a key sits beside them; from a Windows store it reads only the public certificate. It never parses or exports a key.
 - **Never listens.** It only makes outbound connections: to Expirity, and to the targets you configure.
 - **You decide what it can reach.** Files, certificate stores and scan ranges are set only in the local configuration file. Expirity can add network targets only within an allowlist that you set locally.
 

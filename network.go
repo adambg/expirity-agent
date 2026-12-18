@@ -175,7 +175,12 @@ func verdict(chain []*x509.Certificate, name string, roots *x509.CertPool, now t
 	if now.Before(c.NotBefore) {
 		return reasonNotYetValid
 	}
-	if c.VerifyHostname(name) != nil {
+	// A certificate from a file or a store has no name to match, and may be
+	// meant for something other than a server.
+	var usage []x509.ExtKeyUsage
+	if name == "" {
+		usage = []x509.ExtKeyUsage{x509.ExtKeyUsageAny}
+	} else if c.VerifyHostname(name) != nil {
 		return reasonHostnameMismatch
 	}
 	if now.After(c.NotAfter) {
@@ -185,7 +190,7 @@ func verdict(chain []*x509.Certificate, name string, roots *x509.CertPool, now t
 	for _, i := range chain[1:] {
 		intermediates.AddCert(i)
 	}
-	_, err := c.Verify(x509.VerifyOptions{Roots: roots, Intermediates: intermediates, CurrentTime: now})
+	_, err := c.Verify(x509.VerifyOptions{Roots: roots, Intermediates: intermediates, CurrentTime: now, KeyUsages: usage})
 	switch {
 	case err == nil:
 		return ""

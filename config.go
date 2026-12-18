@@ -36,6 +36,11 @@ type config struct {
 	Targets       []localTarget `yaml:"targets"`
 	ServerTargets remoteTargets `yaml:"serverTargets"`
 
+	// Files are certificate files or patterns; Stores are Windows certificate
+	// stores. Both are set here only, never by the server.
+	Files  []string `yaml:"files"`
+	Stores []string `yaml:"stores"`
+
 	roots *x509.CertPool // nil = the system's
 }
 
@@ -105,6 +110,12 @@ func loadConfig(path string) (*config, error) {
 		return nil, err
 	}
 	if err := c.ServerTargets.compile(); err != nil {
+		return nil, err
+	}
+	if err := checkFilePatterns(c.Files, filepath.Dir(path)); err != nil {
+		return nil, err
+	}
+	if err := checkStoreNames(c.Stores); err != nil {
 		return nil, err
 	}
 	if c.CABundle != "" {

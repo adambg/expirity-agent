@@ -51,7 +51,7 @@ Unknown fields are rejected.
 | `source.host`, `source.port` | required for `network`; port 1 to 65535 |
 | `source.sni` | optional, `network` only |
 | `source.starttls` | optional, `network` only: `smtp`, `imap`, `pop3`, `ldap` or `ftp`; absent means TLS from the first byte |
-| `source.location` | required for other kinds, up to 512 bytes |
+| `source.location` | required for other kinds, up to 512 bytes. It identifies the source between reports: the file path for `file`, and `LocalMachine\My\<subject name>` for `store` |
 | `certificate.issuer`, `issuerOrg`, `keyAlgo` | up to 512, 256 and 32 bytes |
 | `certificate.sans` | up to 100 entries of 253 bytes |
 | `certificate.keyBits` | 0 to 16384 |
